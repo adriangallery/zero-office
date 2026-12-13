@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ZERO office</title>
+<style>
+:root{color-scheme:dark;--bg:#1d1626;--pan:#2a2036;--line:#4a3a5e;--ink:#f3ead8;--dim:#b7a8c9;--teal:#46d1c4;--coral:#ff6a4d;--butter:#ffd166}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.25 ui-monospace,"SF Mono",Menlo,Consolas,"DejaVu Sans Mono",monospace}
+header{padding:18px max(4vw,16px) 14px;background:var(--pan);border-bottom:6px solid var(--line)}
+h1{font-size:20px;margin:0 0 8px;letter-spacing:.08em}
+#hl{font-size:clamp(20px,3vw,30px);margin:0}
+.meta{color:var(--dim);margin-top:6px;font-size:15px;overflow-wrap:anywhere}
+main{padding:18px max(4vw,16px) 40px;max-width:1600px;margin:0 auto}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,240px),1fr));gap:16px}
+.card{background:var(--pan);border:4px solid var(--line);display:flex;flex-direction:column;box-shadow:0 6px 0 #140f1b}
+.card.main{border-color:#6a5584}
+.card canvas{width:100%;aspect-ratio:96/60;image-rendering:pixelated;display:block;background:#241b30}
+.card .b{padding:10px 12px 12px;display:grid;gap:4px}
+.card h2{font-size:15px;margin:0;overflow-wrap:anywhere}
+.st{font-weight:700}.st.working{color:var(--teal)}.st.waiting{color:var(--butter)}.st.done{color:var(--dim)}
+.now{color:var(--dim);font-size:14px;overflow-wrap:anywhere}
+.empty{color:var(--dim)}
+#grid.rooms{display:block}
+.room{margin:0 0 26px}
+.room h3{font-size:15px;margin:0 0 10px;color:var(--dim);font-weight:400;overflow-wrap:anywhere}
+.room h3 b{color:var(--ink)}
+footer{color:var(--dim);font-size:13px;padding:0 max(4vw,16px) 24px;max-width:1600px;margin:0 auto}
+footer a{color:var(--dim)}
+</style>
+</head>
+<body>
+<header>
+<h1>ZERO OFFICE</h1>
+<p id="hl"><!--HEADLINE--></p>
+<p class="meta" id="meta"><!--META--></p>
+</header>
+<main>
+<div class="grid" id="grid"><!--CARDS--></div>
+</main>
+<footer>Local only (127.0.0.1), refreshes every 2 s. ZERO art &copy; Tigre (@HalfxTiger) and <a href="https://adrianzero.com">adrianzero.com</a>, CC BY-NC 4.0.</footer>
+<script>
+"use strict";
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let data=null, ZL=null, ZC={}, fr=0;
+const IMG={};const imgOf=u=>IMG[u]||(IMG[u]=Object.assign(new Image(),{src:'data:image/png;base64,'+u}));
+const hue=id=>{let h=0;for(const c of id)h=(h*31+c.charCodeAt(0))%360;return h};
+const hs=(id,k)=>{let h=2166136261^k;for(const c of id+'#'+k){h^=c.charCodeAt(0);h=Math.imul(h,16777619)}return h>>>0};
+/* each agent always gets the same outfit for the same id */
+function outfit(id){
+  const pick=(o,k)=>{const ks=Object.keys(o);return ks[hs(id,k)%ks.length]};
+  const sk=Object.keys(ZL.skin), rare=sk.filter(x=>/Alien|Golden/.test(x)), norm=sk.filter(x=>!/Alien|Golden/.test(x));
+  const skin=hs(id,1)%9===0?rare[hs(id,2)%rare.length]:norm[hs(id,2)%norm.length];
+  const r=hs(id,3)%20, top=r<12?['HAIR',pick(ZL.HAIR,4)]:r<18?['HAT',pick(ZL.HAT,5)]:null;
+  const eyes=hs(id,6)%4===0?pick(ZL.EYES,7):null;
+  return{skin,swag:pick(ZL.SWAG,8),top,eyes}
+}
+const EYE=[[17,14],[18,14],[22,14],[23,14]];
+function zero(id){ /* [eyes open/closed] x [head up/nodding] */
+  if(!ZL)return null; if(ZC[id])return ZC[id];
+  const o=outfit(id), L=[ZL.skin[o.skin],ZL.SWAG[o.swag]];if(o.top)L.push(ZL[o.top[0]][o.top[1]]);if(o.eyes)L.push(ZL.EYES[o.eyes]);
+  const ims=L.map(imgOf);if(!ims.every(i=>i.complete&&i.naturalWidth))return null;
+  const mk=()=>{const c=document.createElement('canvas');c.width=c.height=37;return c};
+  const base=mk(),bx=base.getContext('2d');ims.forEach(i=>bx.drawImage(i,0,0));
+  const d0=bx.getImageData(0,0,37,37),px=(x,y)=>d0.data.slice((y*37+x)*4,(y*37+x)*4+4);
+  const sk=px(19,16), lid=`rgb(${sk[0]*.45|0},${sk[1]*.4|0},${sk[2]*.45|0})`;
+  const v=(closed,nod)=>{const c=mk(),x=c.getContext('2d');
+    if(nod){x.drawImage(base,0,26,37,11,0,26,37,11);x.drawImage(base,0,0,37,26,0,1,37,26)}else x.drawImage(base,0,0);
+    if(closed&&!o.eyes){x.fillStyle=lid;EYE.forEach(([a,b])=>x.fillRect(a,b+nod,1,1))}
+    return c};
+  const sh=px(27,34);
+  return ZC[id]={v:[[v(0,0),v(0,1)],[v(1,0),v(1,1)]],skin:`rgb(${sk[0]},${sk[1]},${sk[2]})`,sleeve:sh[3]?`rgb(${sh[0]},${sh[1]},${sh[2]})`:`rgb(${sk[0]},${sk[1]},${sk[2]})`}
+}
+const night=()=>{const h=new Date().getHours();return h<8||h>=20};
+function scene(cv,a,key){
+  const c=cv.getContext('2d'),R=(x,y,w,h,col)=>{c.fillStyle=col;c.fillRect(x,y,w,h)};c.imageSmoothingEnabled=false;
+  const work=a.status==='working', wait=a.status==='waiting', done=a.status==='done';
+  const H=hue(key), O='#141019';
+  R(0,0,96,60,'#2b2139');for(let x=3;x<96;x+=12)R(x,0,1,52,'#2f243d');
+  R(0,52,96,8,'#3b2c46');R(0,52,96,1,'#4d3b5b');
+  const nt=night();R(71,3,21,17,O);R(72,4,19,15,nt?'#1b2440':'#3f6f9e');R(81,4,1,15,O);R(72,11,19,1,O);R(70,19,23,2,'#4d3b5b');
+  if(nt){R(75,6,1,1,'#f3ead8');R(87,8,1,1,'#f3ead8');R(76,13,2,2,'#ffd166')}else{R(74,14,7,2,'#e9f1f7');R(83,7,6,2,'#e9f1f7')}
+  R(57,5,11,11,O);R(58,6,9,9,`hsl(${H} 50% 50%)`);R(60,6,5,3,'#c9bcd8');R(59,10,7,5,'#f3ead8');R(60,11,5,1,'#b7a8c9');R(60,13,4,1,'#b7a8c9');
+  const ch=`hsl(${H} 45% 42%)`;R(8,26,28,20,O);R(9,27,26,19,ch);R(9,27,26,2,`hsl(${H} 55% 55%)`);R(32,29,3,17,`hsl(${H} 40% 28%)`);
+  const z=zero(key);
+  if(z){
+    const blink=!done&&(fr%24===7||fr%24===8)?1:0, closed=done||blink?1:0, nod=work?(fr%8<4?0:1):0;
+    c.drawImage(z.v[closed][nod],4,9);
+    if(work){const k=fr%2;
+      R(33,38,5,4,O);R(34,39,3,2,z.sleeve);R(36,40,6,4,O);R(37,41,4,2,z.sleeve);R(40,41,5,4,O);R(41,42,3,2,z.sleeve);
+      R(43,42-k,4,3,O);R(44,43-k,2,1,z.skin);R(47,42-(1-k),4,3,O);R(48,43-(1-k),2,1,z.skin)}
+  }
+  R(2,45,92,1,O);R(2,46,92,3,'#8a5a3c');R(2,46,92,1,'#a87250');R(2,49,92,2,'#5e3c28');R(2,51,92,1,O);
+  R(6,52,4,8,'#5e3c28');R(86,52,4,8,'#5e3c28');
+  R(41,44,16,2,O);R(42,44,14,1,'#c9bcd8');
+  R(56,22,28,20,O);R(57,23,26,18,'#3a3148');R(58,24,24,16,work?'#13403c':'#2a2438');R(68,42,4,3,O);R(65,44,10,1,O);
+  if(work){for(let i=0;i<5;i++){const w=4+((i*7+fr*3)%15);R(60,26+i*3,Math.min(w,20),1,i%2?'#ffd166':'#46d1c4')}}
+  else{R(60,27,8,1,'#6d6280');R(60,30,13,1,'#6d6280');R(60,33,5,1,'#6d6280');if(wait&&fr%4<2)R(66,33,2,1,'#ffd166')}
+  if(done){R(84,35,9,11,O);R(85,36,7,4,'#ffd166');R(87,40,3,3,'#ffd166');R(86,43,5,2,'#ffd166')}
+  else{R(87,40,6,6,O);R(88,41,4,4,'#7a4a3a');R(89,35,1,5,'#3f8f5a');R(87,36,2,2,'#46a86a');R(90,37,2,2,'#46a86a')}
+  if(wait){const by=fr%8===0?1:0;R(41,by,14,12,O);R(42,by+1,12,10,'#f3ead8');R(40,by+11,2,2,O);
+    R(46,by+3,4,1,'#ffd166');R(49,by+4,1,2,'#ffd166');R(47,by+6,2,1,'#ffd166');R(47,by+8,2,1,'#ffd166')}
+}
+const ago=s=>s<60?`${s}s`:s<3600?`${Math.floor(s/60)}m`:`${Math.floor(s/3600)}h`;
+function card(a,sid){
+  const key=sid+'/'+a.id, now=a.status==='working'&&a.tool?`Using ${a.tool}`:a.status==='waiting'?'Waiting for you':a.status==='done'?'Finished':'';
+  return `<div class="card zero ${a.role==='main'?'main':''}" data-agent="${esc(a.id)}" data-key="${esc(key)}" data-status="${esc(a.status)}"><canvas width="96" height="60"></canvas><div class="b"><h2>${esc(a.name)}</h2><span class="st ${esc(a.status)}">${esc(a.status_label)}</span><span class="now">${esc(now)}${now?' · ':''}${ago(a.for_seconds)} · ${a.tool_calls} tool calls</span></div></div>`;
+}
+function sessions(){return !data?[]:data.sessions?data.sessions:[data]}
+function render(){
+  const ss=sessions();
+  if(!ss.length){$('#hl').textContent='No sessions yet';$('#meta').textContent='Start working in Claude Code and your ZEROs will show up here.';$('#grid').innerHTML='';return}
+  $('#hl').textContent=data.headline;
+  $('#meta').textContent=ss.length===1?`Session ${ss[0].session_id}${ss[0].ended?' (ended)':ss[0].stale?' (idle)':''}`:`${ss.length} sessions`;
+  const g=$('#grid'), many=ss.length>1;g.classList.toggle('rooms',many);
+  g.innerHTML=!many?ss[0].agents.map(a=>card(a,ss[0].session_id)).join(''):
+    ss.map((s,i)=>`<section class="room"><h3><b>Room ${i+1}</b> · session ${esc(s.session_id)}${s.ended?' (ended)':s.stale?' (idle)':''} · ${esc(s.headline)}</h3><div class="grid">${s.agents.map(a=>card(a,s.session_id)).join('')}</div></section>`).join('');
+  draw();
+}
+function draw(){const ss=sessions(),by={};ss.forEach(s=>s.agents.forEach(a=>by[s.session_id+'/'+a.id]=a));
+  document.querySelectorAll('.card').forEach(el=>{const a=by[el.dataset.key];if(a)scene(el.querySelector('canvas'),a,el.dataset.key)})}
+async function pull(){
+  try{const r=await fetch('/api/state'+location.search,{cache:'no-store'});data=await r.json();render()}
+  catch(_){$('#meta').textContent='Server not reachable. Run /zero-office again.'}
+}
+fetch('/zero.json').then(r=>r.json()).then(j=>{ZL=j;Object.values(ZL).forEach(g=>Object.values(g).forEach(u=>imgOf(u).decode?.().then(()=>{ZC={};draw()}).catch(()=>{})))}).catch(()=>{});
+pull();setInterval(pull,2000);setInterval(()=>{fr++;draw()},250);
+</script>
+</body>
+</html>

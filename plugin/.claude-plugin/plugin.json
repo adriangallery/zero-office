@@ -1,0 +1,13 @@
+{
+  "name": "zero-office",
+  "displayName": "ZERO Office",
+  "version": "0.1.0",
+  "description": "A local pixel-art office that shows your Claude Code session and its subagents as ZEROs at their desks: Working, Waiting or Done, live. Local only, no network.",
+  "author": {
+    "name": "Adrián",
+    "url": "https://adrianzero.com"
+  },
+  "homepage": "https://adrianzero.com",
+  "license": "MIT AND CC-BY-NC-4.0",
+  "keywords": ["subagents", "status", "dashboard", "pixel-art", "local"]
+}

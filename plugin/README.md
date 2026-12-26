@@ -7,7 +7,7 @@ or **Done**, refreshed live.
 ## Install
 
 ```
-/plugin marketplace add <path-or-git-url-of-this-repo>
+/plugin marketplace add adriangallery/zero-office
 /plugin install zero-office@adrianzero
 ```
 
@@ -26,6 +26,38 @@ Stop it with the command it prints (`server.py --stop`).
   no CDNs, no web fonts, no telemetry.
 
 Requires `python3` (3.8+).
+
+## Examples
+
+1. **Watch one session.** Run `/zero-office` and open the URL it prints. You
+   see one ZERO for your session, with its status and current tool.
+2. **Watch subagents.** With the office open, ask Claude: "Use three subagents
+   to review the tests, the docs and the error handling." Each subagent gets
+   its own desk and changes to Done when it finishes.
+3. **See every recent session.** Add `?all=1` to the office address, for
+   example `http://127.0.0.1:PORT/?all=1`. It shows sessions from the last
+   24 hours.
+
+## Troubleshooting
+
+- **The office is empty or misses a session.** Hooks load when a session
+  starts. Start a new Claude Code session after installing the plugin.
+- **`could not start the server`.** Check that `python3 --version` works and
+  shows 3.8 or later, then run `/zero-office` again.
+- **The page does not open.** Open it on the computer that runs Claude Code:
+  the server listens on `127.0.0.1` only. Run `/zero-office` again to get the
+  current address.
+
+## Privacy
+
+The plugin stores activity metadata on your computer and sends nothing
+anywhere. See the [privacy policy](https://github.com/adriangallery/zero-office/blob/main/plugin/PRIVACY.md).
+
+## Support
+
+Report problems, including security ones, at
+https://github.com/adriangallery/zero-office/issues. For security problems,
+leave the sensitive details out and ask for a private contact.
 
 ## License
 
